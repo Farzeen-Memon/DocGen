@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocGen AI – Automated Codebase Intelligence & Documentation Generator</title>
+  
+  <!-- Tailwind CSS & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              400: '#7c98fb',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            },
+            accent: {
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              violet: '#8b5cf6',
+              amber: '#f59e0b',
+              rose: '#f43f5e'
+            },
+            dark: {
+              bg: '#090d16',
+              card: '#111827',
+              border: '#1f293d',
+              hover: '#1a2336'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Marked.js for Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.75);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1322; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    /* Markdown Body Styling */
+    .markdown-body h1 { font-size: 1.75rem; font-weight: 800; color: #ffffff; margin-top: 1.5rem; margin-bottom: 1rem; border-bottom: 1px solid #1e293b; padding-bottom: 0.5rem; }
+    .markdown-body h2 { font-size: 1.35rem; font-weight: 700; color: #818cf8; margin-top: 1.25rem; margin-bottom: 0.75rem; }
+    .markdown-body h3 { font-size: 1.1rem; font-weight: 600; color: #38bdf8; margin-top: 1rem; margin-bottom: 0.5rem; }
+    .markdown-body p { margin-bottom: 0.85rem; line-height: 1.65; }
+    .markdown-body ul, .markdown-body ol { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
+    .markdown-body code:not(pre code) { background: rgba(30, 41, 59, 0.8); color: #a5b4fc; padding: 0.15rem 0.35rem; border-radius: 0.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    .markdown-body pre { background: #0d1322; border: 1px solid #1e293b; border-radius: 0.75rem; padding: 1rem; overflow-x: auto; margin-top: 0.75rem; margin-bottom: 1rem; }
+    .markdown-body pre code { color: #38bdf8; background: transparent; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin-top: 1rem; margin-bottom: 1rem; font-size: 0.85rem; }
+    .markdown-body th { background-color: #1e293b; color: #f8fafc; font-weight: 600; padding: 0.5rem 0.75rem; text-align: left; border: 1px solid #334155; }
+    .markdown-body td { padding: 0.5rem 0.75rem; border: 1px solid #1e293b; background: rgba(15, 23, 42, 0.4); }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+      .markdown-body { color: #000 !important; }
+      .markdown-body h1, .markdown-body h2, .markdown-body h3 { color: #000 !important; }
+      .markdown-body pre { background: #f1f5f9 !important; border: 1px solid #cbd5e1 !important; color: #000 !important; }
+      .markdown-body pre code { color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-40 border-b border-dark-border bg-dark-bg/85 backdrop-blur-xl no-print">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Logo -->
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('docs')">
+          <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-500 to-accent-violet p-0.5 shadow-lg shadow-brand-500/20">
+            <div class="w-full h-full bg-dark-bg rounded-[10px] flex items-center justify-center font-bold text-brand-400">
+              ⚡
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xl font-extrabold tracking-tight text-white">
+                DocGen <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-accent-cyan">AI</span>
+              </span>
+              <span class="px-2 py-0.5 text-[10px] font-semibold bg-brand-500/10 text-brand-400 border border-brand-500/20 rounded-full">
+                Gemini Flash 1.5
+              </span>
+            </div>
+            <p class="text-[11px] text-gray-400 hidden sm:block">Automated Codebase Intelligence & RAG Documentation</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex space-x-1 sm:space-x-2 bg-dark-card/60 p-1 rounded-xl border border-dark-border">
+          <button id="tab-btn-docs" onclick="switchTab('docs')" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-brand-600 text-white shadow-md">
+            <span>📄 Doc Generator</span>
+          </button>
+          <button id="tab-btn-chat" onclick="switchTab('chat')" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-gray-400 hover:text-gray-200">
+            <span>💬 Repo Chat</span>
+          </button>
+          <button id="tab-btn-insights" onclick="switchTab('insights')" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-gray-400 hover:text-gray-200">
+            <span>📊 Insights</span>
+          </button>
+        </nav>
+
+        <!-- Repo Badge & Connect Button -->
+        <div class="flex items-center space-x-3">
+          <button onclick="openModal()" class="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-dark-card border border-dark-border hover:border-brand-500/50 transition-all">
+            <span class="w-2 h-2 rounded-full bg-accent-emerald animate-pulse"></span>
+            <div class="text-left hidden md:block">
+              <div id="header-repo-name" class="text-xs font-semibold text-gray-200 max-w-[140px] truncate">
+                DocGen AI Core
+              </div>
+              <div id="header-repo-meta" class="text-[10px] text-gray-400">
+                Loading repo...
+              </div>
+            </div>
+            <span class="text-xs text-brand-400 ml-1">Change ▾</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- View 1: Documentation Generator -->
+    <div id="view-docs" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Sidebar Sections -->
+      <div class="lg:col-span-3 space-y-4 no-print">
+        <div class="glass-panel p-4 rounded-2xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Documentation Map</h3>
+            <span class="px-2 py-0.5 text-[10px] font-bold bg-brand-500/20 text-brand-300 rounded-md">8 Sections</span>
+          </div>
+
+          <div id="sections-list" class="space-y-1">
+            <!-- Dynamic Section Buttons -->
+          </div>
+
+          <button onclick="generateAllSections()" class="w-full mt-4 flex items-center justify-center space-x-2 py-2.5 bg-dark-bg border border-brand-500/30 hover:border-brand-500 text-brand-300 hover:text-white font-semibold text-xs rounded-xl transition-all">
+            <span>✨ Generate Full Repository Doc</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Doc Content -->
+      <div class="lg:col-span-9">
+        <div class="glass-panel rounded-2xl overflow-hidden min-h-[600px] flex flex-col">
+          
+          <!-- Top Bar Actions -->
+          <div class="flex flex-wrap items-center justify-between p-4 border-b border-dark-border bg-dark-bg/60 gap-3 no-print">
+            <div>
+              <h2 id="doc-section-title" class="text-base font-bold text-white">Project Overview</h2>
+              <p class="text-xs text-gray-400">Auto-generated via AST RAG Context Engine</p>
+            </div>
+
+            <div class="flex items-center space-x-2">
+              <button onclick="toggleDocViewMode('preview')" id="btn-preview-mode" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-600 text-white">Preview</button>
+              <button onclick="toggleDocViewMode('raw')" id="btn-raw-mode" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-gray-400 hover:text-white">Markdown</button>
+              <button onclick="reloadCurrentSectionDoc()" class="p-2 rounded-xl bg-dark-bg border border-dark-border hover:border-brand-500/40 text-gray-300 hover:text-white">🔄</button>
+              <button onclick="copyCurrentDoc()" class="px-3 py-1.5 rounded-xl bg-dark-bg border border-dark-border hover:border-brand-500/40 text-xs font-medium text-gray-300 hover:text-white">📋 Copy</button>
+              <button onclick="exportMarkdownFile()" class="px-3 py-1.5 rounded-xl bg-dark-bg border border-dark-border hover:border-brand-500/40 text-xs font-medium text-gray-300 hover:text-white">💾 Export .md</button>
+              <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-medium text-white shadow-sm">🖨️ PDF Export</button>
+            </div>
+          </div>
+
+          <!-- Document Render Area -->
+          <div class="p-6 flex-1 overflow-y-auto">
+            <div id="doc-loading" class="hidden h-96 flex flex-col items-center justify-center space-y-3 text-center">
+              <div class="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm font-medium text-gray-400">Parsing AST & synthesizing documentation section...</p>
+            </div>
+
+            <div id="doc-preview-area" class="markdown-body"></div>
+            <pre id="doc-raw-area" class="hidden p-4 bg-dark-bg border border-dark-border rounded-xl font-mono text-xs text-brand-300 whitespace-pre-wrap overflow-x-auto"></pre>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- View 2: Repository AI Chat -->
+    <div id="view-chat" class="hidden glass-panel rounded-2xl overflow-hidden h-[calc(100vh-140px)] flex flex-col">
+      <div class="flex items-center justify-between p-4 border-b border-dark-border bg-dark-bg/60">
+        <div class="flex items-center space-x-3">
+          <div class="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">🤖</div>
+          <div>
+            <h2 class="text-sm font-bold text-white">Repository AI Chat Assistant</h2>
+            <p class="text-xs text-gray-400">Context-Aware Codebase RAG Query Engine</p>
+          </div>
+        </div>
+        <div class="text-xs text-gray-400">✨ Google Gemini Flash RAG</div>
+      </div>
+
+      <!-- Chat History -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div class="flex items-start space-x-3 max-w-3xl">
+          <div class="w-8 h-8 rounded-xl bg-dark-card border border-brand-500/30 flex items-center justify-center text-brand-400 font-bold text-xs">🤖</div>
+          <div class="p-4 rounded-2xl bg-dark-card border border-dark-border text-xs sm:text-sm text-gray-200 markdown-body">
+            Hello! I am <strong>DocGen AI</strong>. Ask me any question about the architecture, auth flow, JWT tokens, endpoints, functions, or setup instructions!
+          </div>
+        </div>
+      </div>
+
+      <!-- Suggested Prompts -->
+      <div class="p-3 border-t border-dark-border bg-dark-bg/40 overflow-x-auto">
+        <div class="flex items-center space-x-2 text-xs">
+          <span class="text-gray-500 font-semibold flex-shrink-0">Suggested:</span>
+          <button onclick="sendChatMessage('What does this project do?')" class="px-2.5 py-1 bg-dark-card border border-dark-border hover:border-brand-500/40 text-gray-300 rounded-lg whitespace-nowrap">What does this project do?</button>
+          <button onclick="sendChatMessage('Explain the authentication flow.')" class="px-2.5 py-1 bg-dark-card border border-dark-border hover:border-brand-500/40 text-gray-300 rounded-lg whitespace-nowrap">Explain authentication flow</button>
+          <button onclick="sendChatMessage('Where is JWT implemented?')" class="px-2.5 py-1 bg-dark-card border border-dark-border hover:border-brand-500/40 text-gray-300 rounded-lg whitespace-nowrap">Where is JWT implemented?</button>
+          <button onclick="sendChatMessage('How do I run this project?')" class="px-2.5 py-1 bg-dark-card border border-dark-border hover:border-brand-500/40 text-gray-300 rounded-lg whitespace-nowrap">How do I run this project?</button>
+        </div>
+      </div>
+
+      <!-- Chat Input -->
+      <div class="p-4 border-t border-dark-border bg-dark-bg/80">
+        <form onsubmit="handleChatSubmit(event)" class="relative flex items-center">
+          <input id="chat-input" type="text" placeholder="Ask a question about the repository code..." class="w-full pl-4 pr-12 py-3 bg-dark-card border border-dark-border rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500">
+          <button type="submit" class="absolute right-2 p-2 rounded-lg bg-brand-600 text-white hover:bg-brand-500 font-bold">➔</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- View 3: Repository Insights -->
+    <div id="view-insights" class="hidden space-y-6">
+      
+      <!-- Metrics Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Total Files</div>
+          <div id="insight-files" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">Source files</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Lines of Code</div>
+          <div id="insight-loc" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">Total LOC</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Classes</div>
+          <div id="insight-classes" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">AST Classes</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Functions</div>
+          <div id="insight-funcs" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">AST Functions</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Avg LOC/File</div>
+          <div id="insight-avg-loc" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">Average lines</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-dark-border">
+          <div class="text-xs font-semibold text-gray-400">Imports</div>
+          <div id="insight-imports" class="text-xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[10px] text-gray-500">Modules</div>
+        </div>
+      </div>
+
+      <!-- Language & Folder breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 glass-panel p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-bold text-white">💻 Language Distribution</h3>
+          <div id="language-bars" class="space-y-2"></div>
+        </div>
+        <div class="lg:col-span-6 glass-panel p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-bold text-white">📁 Directory Folder Distribution</h3>
+          <div id="folder-bars" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Files & Dependencies -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-panel p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-bold text-white">📄 Largest Source Files</h3>
+          <div id="largest-files-list" class="space-y-2"></div>
+        </div>
+        <div class="lg:col-span-5 glass-panel p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-bold text-white">📦 Extracted Package Dependencies</h3>
+          <div id="dependencies-tags" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Connect Repository Modal -->
+  <div id="upload-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="relative w-full max-w-xl bg-dark-card border border-dark-border rounded-2xl shadow-2xl p-6 glass-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Connect Repository</h3>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- GitHub URL Form -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">GitHub Public Repository URL</label>
+          <input id="modal-github-url" type="url" placeholder="https://github.com/username/repository" class="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded-xl text-sm text-white focus:border-brand-500">
+        </div>
+        <button onclick="connectGithubModal()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs rounded-xl shadow-md">
+          Fetch & Analyze Repository AST
+        </button>
+      </div>
+
+      <div class="my-4 border-t border-dark-border text-center relative">
+        <span class="bg-dark-card px-2 text-[10px] text-gray-500 relative -top-2">OR</span>
+      </div>
+
+      <!-- Demo Sample Loader -->
+      <button onclick="loadSampleModal()" class="w-full py-2.5 bg-dark-bg border border-brand-500/30 hover:border-brand-500 text-brand-300 font-semibold text-xs rounded-xl">
+        ✨ Load Full Demo Sample Repository
+      </button>
+    </div>
+  </div>
+
+  <!-- Client JavaScript Logic -->
+  <script>
+    let activeTab = 'docs';
+    let activeSectionId = 'overview';
+    let docCache = {};
+    let currentDocView = 'preview';
+
+    const SECTIONS = [
+      { id: "overview", title: "Project Overview", icon: "📊" },
+      { id: "readme", title: "README.md", icon: "📝" },
+      { id: "structure", title: "Folder & File Explanations", icon: "📁" },
+      { id: "modules", title: "Module Descriptions", icon: "📦" },
+      { id: "functions", title: "Function & Class API Reference", icon: "⚡" },
+      { id: "api", title: "API Documentation", icon: "🔌" },
+      { id: "setup", title: "Setup & Installation Guide", icon: "🔧" },
+      { id: "architecture", title: "Architecture Overview", icon: "🏗️" }
+    ];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderSectionsList();
+      fetchRepoStatus();
+      loadDocSection('overview');
+    });
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['docs', 'chat', 'insights'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          btn.className = "flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-brand-600 text-white shadow-md";
+        } else {
+          btn.className = "flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-gray-400 hover:text-gray-200";
+        }
+      });
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      if (tab === 'insights') {
+        fetchInsightsData();
+      }
+    }
+
+    function renderSectionsList() {
+      const container = document.getElementById('sections-list');
+      container.innerHTML = SECTIONS.map(sec => `
+        <button onclick="selectSection('${sec.id}')" id="sec-btn-${sec.id}" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all text-gray-300 hover:bg-dark-hover hover:text-white">
+          <div class="flex items-center space-x-2 truncate">
+            <span>${sec.icon}</span>
+            <span class="truncate">${sec.title}</span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function selectSection(secId) {
+      activeSectionId = secId;
+      SECTIONS.forEach(s => {
+        const btn = document.getElementById(`sec-btn-${s.id}`);
+        if (s.id === secId) {
+          btn.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md";
+        } else {
+          btn.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all text-gray-300 hover:bg-dark-hover hover:text-white";
+        }
+      });
+      
+      const secObj = SECTIONS.find(s => s.id === secId);
+      document.getElementById('doc-section-title').innerText = secObj ? secObj.title : 'Documentation Section';
+      loadDocSection(secId);
+    }
+
+    async function fetchRepoStatus() {
+      try {
+        const res = await fetch('/api/repo/status');
+        const data = await res.json();
+        document.getElementById('header-repo-name').innerText = data.repo_name;
+        document.getElementById('header-repo-meta').innerText = `${data.files_count} files • ${data.total_loc.toLocaleString()} LOC`;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadDocSection(secId) {
+      if (docCache[secId]) {
+        renderMarkdownDoc(docCache[secId]);
+        return;
+      }
+
+      document.getElementById('doc-loading').classList.remove('hidden');
+      document.getElementById('doc-preview-area').innerHTML = '';
+      document.getElementById('doc-raw-area').innerText = '';
+
+      try {
+        const res = await fetch('/api/docgen/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ section_id: secId })
+        });
+        const data = await res.json();
+        docCache[secId] = data.markdown;
+        renderMarkdownDoc(data.markdown);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        document.getElementById('doc-loading').classList.add('hidden');
+      }
+    }
+
+    function renderMarkdownDoc(mdText) {
+      document.getElementById('doc-preview-area').innerHTML = marked.parse(mdText);
+      document.getElementById('doc-raw-area').innerText = mdText;
+    }
+
+    function reloadCurrentSectionDoc() {
+      delete docCache[activeSectionId];
+      loadDocSection(activeSectionId);
+    }
+
+    async function generateAllSections() {
+      document.getElementById('doc-loading').classList.remove('hidden');
+      try {
+        const res = await fetch('/api/docgen/generate-all', { method: 'POST' });
+        const data = await res.json();
+        docCache = data.sections;
+        renderMarkdownDoc(docCache[activeSectionId]);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        document.getElementById('doc-loading').classList.add('hidden');
+      }
+    }
+
+    function toggleDocViewMode(mode) {
+      currentDocView = mode;
+      if (mode === 'preview') {
+        document.getElementById('doc-preview-area').classList.remove('hidden');
+        document.getElementById('doc-raw-area').classList.add('hidden');
+        document.getElementById('btn-preview-mode').className = "px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-600 text-white";
+        document.getElementById('btn-raw-mode').className = "px-2.5 py-1 text-xs font-semibold rounded-lg text-gray-400 hover:text-white";
+      } else {
+        document.getElementById('doc-preview-area').classList.add('hidden');
+        document.getElementById('doc-raw-area').classList.remove('hidden');
+        document.getElementById('btn-preview-mode').className = "px-2.5 py-1 text-xs font-semibold rounded-lg text-gray-400 hover:text-white";
+        document.getElementById('btn-raw-mode').className = "px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-600 text-white";
+      }
+    }
+
+    function copyCurrentDoc() {
+      const text = docCache[activeSectionId] || '';
+      navigator.clipboard.writeText(text);
+      alert('Markdown copied to clipboard!');
+    }
+
+    function exportMarkdownFile() {
+      const text = docCache[activeSectionId] || '';
+      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeSectionId}_doc.md`;
+      a.click();
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendChatMessage(text);
+    }
+
+    async function sendChatMessage(query) {
+      const container = document.getElementById('chat-messages');
+      
+      // Append User message
+      container.innerHTML += `
+        <div class="flex items-start space-x-3 max-w-3xl ml-auto flex-row-reverse space-x-reverse">
+          <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-md">👤</div>
+          <div class="p-4 rounded-2xl bg-brand-600 text-white text-xs sm:text-sm shadow-md">
+            ${query}
+          </div>
+        </div>
+      `;
+      container.scrollTop = container.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: query })
+        });
+        const data = await res.json();
+        
+        let citationsHtml = '';
+        if (data.citations && data.citations.length > 0) {
+          citationsHtml = `
+            <div class="mt-2 p-2 bg-dark-bg/80 border border-dark-border rounded-xl space-y-1">
+              <div class="text-[10px] font-bold text-gray-400 uppercase">Cited Sources (${data.citations.length})</div>
+              ${data.citations.map(c => `
+                <div class="text-[11px] font-mono text-brand-300 bg-dark-card p-1.5 rounded border border-dark-border">
+                  📄 ${c.file_path} (L${c.start_line}-${c.end_line})
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        container.innerHTML += `
+          <div class="flex items-start space-x-3 max-w-3xl">
+            <div class="w-8 h-8 rounded-xl bg-dark-card border border-brand-500/30 flex items-center justify-center text-brand-400 font-bold text-xs">🤖</div>
+            <div class="p-4 rounded-2xl bg-dark-card border border-dark-border text-xs sm:text-sm text-gray-200 markdown-body">
+              ${marked.parse(data.answer)}
+              ${citationsHtml}
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error(err);
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function fetchInsightsData() {
+      try {
+        const res = await fetch('/api/insights/stats');
+        const data = await res.json();
+        const ins = data.insights;
+
+        document.getElementById('insight-files').innerText = ins.summary.total_files;
+        document.getElementById('insight-loc').innerText = ins.summary.total_loc.toLocaleString();
+        document.getElementById('insight-classes').innerText = ins.summary.classes_count;
+        document.getElementById('insight-funcs').innerText = ins.summary.functions_count;
+        document.getElementById('insight-avg-loc').innerText = ins.summary.avg_loc_per_file;
+        document.getElementById('insight-imports').innerText = ins.summary.imports_count;
+
+        // Languages
+        document.getElementById('language-bars').innerHTML = Object.entries(ins.language_percentages).map(([lang, pct]) => `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-gray-200">${lang}</span>
+              <span class="font-mono text-brand-400">${pct}%</span>
+            </div>
+            <div class="h-2 bg-dark-bg rounded-full overflow-hidden">
+              <div style="width: ${pct}%" class="h-full bg-brand-500 rounded-full"></div>
+            </div>
+          </div>
+        `).join('');
+
+        // Folders
+        document.getElementById('folder-bars').innerHTML = Object.entries(ins.folder_breakdown).slice(0, 6).map(([folder, count]) => `
+          <div class="flex justify-between p-2 bg-dark-bg border border-dark-border rounded-xl text-xs">
+            <span class="font-mono text-gray-300">📁 ${folder}/</span>
+            <span class="font-semibold text-gray-400">${count} files</span>
+          </div>
+        `).join('');
+
+        // Largest Files
+        document.getElementById('largest-files-list').innerHTML = ins.top_largest_files.map((f, i) => `
+          <div class="flex justify-between p-2.5 bg-dark-bg border border-dark-border rounded-xl text-xs">
+            <span class="font-mono text-white truncate">#${i+1} ${f.path}</span>
+            <span class="font-mono text-brand-400 font-bold">${f.loc} LOC</span>
+          </div>
+        `).join('');
+
+        // Dependencies
+        document.getElementById('dependencies-tags').innerHTML = ins.dependencies.map(d => `
+          <span class="px-2.5 py-1 bg-dark-bg border border-dark-border text-gray-300 text-xs font-mono rounded-xl">📦 ${d}</span>
+        `).join('');
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function openModal() { document.getElementById('upload-modal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('upload-modal').classList.add('hidden'); }
+
+    async function connectGithubModal() {
+      const url = document.getElementById('modal-github-url').value.trim();
+      if (!url) return;
+      closeModal();
+      await fetch('/api/repo/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repo_url: url })
+      });
+      docCache = {};
+      fetchRepoStatus();
+      loadDocSection(activeSectionId);
+    }
+
+    async function loadSampleModal() {
+      closeModal();
+      await fetch('/api/repo/sample', { method: 'POST' });
+      docCache = {};
+      fetchRepoStatus();
+      loadDocSection(activeSectionId);
+    }
+  </script>
+</body>
+</html>
