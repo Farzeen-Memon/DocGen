@@ -292,6 +292,4 @@ uvicorn app.main:app --reload
 
 Farzeen E. Memon
 
-B.E. Computer Engineering
 
-AI & Full Stack Developer
